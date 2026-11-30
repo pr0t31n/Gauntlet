@@ -317,7 +317,7 @@ def _ts() -> str:
 
 INTERFACE_MODULES: dict[str, list[str]] = {
     "Ethernet":     ["Photo", "EthernetIface", "Ethtool", "EthtoolConnectedPhoto",
-                     "ConfigDiscovery", "TrafficCollector", "DhcpServer", "NmapLive", "Nessus",
+                     "ConfigDiscovery", "TrafficCollector", "DhcpServer", "NmapLive", "Nessus", "OpenVAS",
                      "Responder", "NmapPort", "BannerGrab", "Web", "Nuclei", "SSL", "SSH",
                      "FTP", "SMB", "NFS", "EthernetCleanup"],
     "USB":          ["Photo", "UsbPower", "UsbPowerConnectedPhoto", "Keyboard",
@@ -361,6 +361,7 @@ MODULE_TOOLS: dict[str, list[str]] = {
     "TrafficCollector": ["tcpdump", "tshark"],
     "NmapLive":         ["nmap"],
     "Nessus":           ["nessus"],
+    "OpenVAS":          ["openvas"],
     "Responder":        ["responder"],
     "NmapPort":         ["nmap"],
     "BannerGrab":       ["socket", "curl"],
@@ -1078,6 +1079,10 @@ def _detect_tool_from_content(text: str, suffix: str) -> str | None:
     # Nessus XML
     if suffix in ('.nessus', '.xml') and '<NessusClientData_v2' in text:
         return 'nessus_xml'
+    # OpenVAS XML
+    if suffix == '.xml' and '<NessusClientData_v2' not in text and '<nmaprun' not in text:
+        if ('<report' in text and '<results>' in text) or 'gmp_response' in text or ('<report' in text and '<nvt' in text):
+            return 'openvas_xml'
     # Nmap XML
     if suffix == '.xml' and '<nmaprun' in text:
         return 'nmap_xml'
@@ -1111,6 +1116,9 @@ _TOOL_VALIDATORS: dict[str, list[tuple]] = {
     'Nessus': [
         ('nessus_xml', lambda t, s: s in ('.nessus', '.xml') and '<NessusClientData_v2' in t),
         ('nessus_csv', lambda t, s: s == '.csv' and 'Plugin ID' in t and 'Risk' in t),
+    ],
+    'OpenVAS': [
+        ('openvas_xml', lambda t, s: s == '.xml' and '<NessusClientData_v2' not in t and '<nmaprun' not in t and ('<results>' in t or 'gmp_response' in t or '<nvt' in t)),
     ],
     'NmapLive':  [('nmap_xml', lambda t, s: s == '.xml' and '<nmaprun' in t)],
     'NmapPort':  [('nmap_xml', lambda t, s: s == '.xml' and '<nmaprun' in t)],
@@ -1259,6 +1267,52 @@ def _run_upload_parser(module: str, file_path: Path, yaml_path: str, project_id:
                     })
             except Exception as e:
                 app.logger.warning(f"Nessus CSV parse error: {e}")
+
+        # ── OpenVAS XML ────────────────────────────────────────────────────
+        elif tool_key == 'openvas_xml':
+            import xml.etree.ElementTree as ET
+            def _ov_risk(sev_str):
+                try:
+                    s = float(sev_str)
+                except (TypeError, ValueError):
+                    return 'Informational'
+                if s >= 9.0: return 'Critical'
+                if s >= 7.0: return 'High'
+                if s >= 4.0: return 'Medium'
+                if s > 0.0:  return 'Low'
+                return 'Informational'
+            try:
+                root = ET.parse(str(file_path)).getroot()
+                results_elem = root.find('.//results') or root
+                for result in results_elem.iter('result'):
+                    sev   = (result.findtext('severity') or '0')
+                    risk  = _ov_risk(sev)
+                    if risk == 'Informational':
+                        continue
+                    threat = (result.findtext('threat') or '').strip().lower()
+                    if threat in ('log', 'debug', 'false positive', ''):
+                        continue
+                    title = (result.findtext('name') or 'Unknown OpenVAS Finding')
+                    desc  = (result.findtext('description') or '')[:400]
+                    host_el = result.find('host')
+                    ip = host_el.text.strip() if host_el is not None and host_el.text else ''
+                    port_str = (result.findtext('port') or '0')
+                    port = port_str.split('/')[0] if '/' in port_str else port_str
+                    nvt = result.find('nvt')
+                    cves = []
+                    if nvt is not None:
+                        refs = nvt.find('refs')
+                        if refs is not None:
+                            cves = [r.get('id') for r in refs.iter('ref')
+                                    if r.get('type') == 'cve' and r.get('id')]
+                    findings_out.append({
+                        'title': title, 'description': desc,
+                        'risk': risk, 'tool': 'openvas',
+                        'ip': ip, 'port': port, 'cve_ids': cves,
+                        'output_file': str(file_path), 'source': 'upload',
+                    })
+            except Exception as e:
+                app.logger.warning(f"OpenVAS XML parse error: {e}")
 
         # ── sslscan ───────────────────────────────────────────────────────
         elif tool_key == 'sslscan':
@@ -1578,6 +1632,10 @@ MODULE_EVIDENCE: dict[str, list[dict]] = {
     ],
     'Nessus': [
         {'subdir': 'Nessus', 'patterns': ['*.csv', '*.nessus', '*.html'],
+         'skip_ok': True},
+    ],
+    'OpenVAS': [
+        {'subdir': 'OpenVAS', 'patterns': ['*.xml', '*.html'],
          'skip_ok': True},
     ],
     'Responder': [
@@ -2522,6 +2580,8 @@ def _build_instance_export(
             return f'nmap -sV --open -p {port} {ip}'
         if t == 'nessus':
             return f'nessus (API scan targeting {ip})'
+        if t == 'openvas':
+            return f'openvas (GMP scan targeting {ip})'
         if t in ('nuclei','nuclei-http'):
             return (f'nuclei -u {url or f"http://{ip}:{port}"} '
                     f'-severity critical,high,medium,low,info -silent -no-color')
@@ -2668,7 +2728,7 @@ def _build_instance_export(
             # ── Findings ──────────────────────────────────────────────────
             port_findings  = findings_by_ip_port.get((ip, p_port), [])
             findings_export = []
-            TOOL_PRIO = {'nessus':0,'nmap':1,'nuclei':2}
+            TOOL_PRIO = {'nessus':0,'openvas':0,'nmap':1,'nuclei':2}
 
             for fnd in port_findings:
                 tools_used = fnd.get('tools_used', [])
@@ -4706,6 +4766,7 @@ def api_targets(project_id):
         # Tools that run against the whole IP (no port in filename)
         _IP_TOOL_PATTERNS = [
             ('nessus',     r'nessus_results\.'),
+            ('openvas',    r'openvas_results\.|openvas_export\.'),
             ('responder',  r'responder_stdout\.'),
             ('tcpdump',    r'_tcpdump\.pcap'),
             ('tshark',     r'_tshark\.'),
