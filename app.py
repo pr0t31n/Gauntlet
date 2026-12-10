@@ -319,7 +319,7 @@ INTERFACE_MODULES: dict[str, list[str]] = {
     "Ethernet":     ["Photo", "EthernetIface", "Ethtool", "EthtoolConnectedPhoto",
                      "ConfigDiscovery", "TrafficCollector", "DhcpServer", "NmapLive", "NacAssess", "Nessus", "OpenVAS",
                      "Responder", "NmapPort", "BannerGrab", "Web", "Nuclei", "SSL", "SSH",
-                     "FTP", "SMB", "NFS", "Dicom", "Hl7Mllp", "Fhir", "PoctTcp",
+                     "FTP", "SMB", "NFS", "Dicom", "Hl7Mllp", "Fhir", "PoctTcp", "Sdc11073",
                      "EthernetCleanup"],
     "USB":          ["Photo", "UsbPower", "UsbPowerConnectedPhoto", "Keyboard",
                      "KeyboardConnectedPhoto", "KeyCombos", "Mouse", "MouseConnectedPhoto",
@@ -380,6 +380,7 @@ MODULE_TOOLS: dict[str, list[str]] = {
     "Hl7Mllp":          ["socket (MLLP)"],
     "Fhir":             ["urllib (HTTP/FHIR)"],
     "PoctTcp":          ["socket (ASTM/LIS over TCP)"],
+    "Sdc11073":         ["WS-Discovery (DPWS/SDC)", "urllib"],
     "AstmPoct":         ["pyserial"],
     "UsbPower":         ["usbmon"],
     "Keyboard":         ["hid-tools"],
@@ -1711,6 +1712,10 @@ MODULE_EVIDENCE: dict[str, list[dict]] = {
         {'subdir': 'PoctTcp', 'patterns': ['*poct*.txt', '*_access.txt', '*.txt'],
          'skip_ok': True},
     ],
+    'Sdc11073': [
+        {'subdir': 'Sdc11073', 'patterns': ['*wsdiscovery*.xml', '*sdc*.txt', '*.txt', '*.xml'],
+         'skip_ok': True},
+    ],
     'Fhir': [
         {'subdir': 'Fhir', 'patterns': ['*metadata*.txt', '*smart*.txt',
                                          '*patient*.txt', '*_access.txt', '*.txt'],
@@ -1933,7 +1938,7 @@ NO_EVIDENCE_REQUIRED = {
     # When ports ARE found the module runs normally and produces files, but
     # completion must never be reverted by a missing-evidence check.
     'FTP', 'SSH', 'SSL', 'SMB', 'NFS', 'BannerGrab',
-    'Web', 'Nuclei', 'Dicom', 'Hl7Mllp', 'Fhir', 'PoctTcp', 'NacAssess',
+    'Web', 'Nuclei', 'Dicom', 'Hl7Mllp', 'Fhir', 'PoctTcp', 'NacAssess', 'Sdc11073',
 }
 
 
@@ -2809,7 +2814,7 @@ def _build_instance_export(
                     """Best-effort output file for a tool/port combination."""
                     for mname in ('NmapPort','SSH','SSL','SMB','FTP',
                                   'Nuclei','BannerGrab','Nessus','Web',
-                                  'Dicom','Hl7Mllp','Fhir','PoctTcp'):
+                                  'Dicom','Hl7Mllp','Fhir','PoctTcp','Sdc11073'):
                         mdir = inst_dir / mname
                         if not mdir.exists(): continue
                         for f in mdir.glob(f'*{port_safe}*'):
