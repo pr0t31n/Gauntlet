@@ -319,7 +319,8 @@ INTERFACE_MODULES: dict[str, list[str]] = {
     "Ethernet":     ["Photo", "EthernetIface", "Ethtool", "EthtoolConnectedPhoto",
                      "ConfigDiscovery", "TrafficCollector", "DhcpServer", "NmapLive", "Nessus", "OpenVAS",
                      "Responder", "NmapPort", "BannerGrab", "Web", "Nuclei", "SSL", "SSH",
-                     "FTP", "SMB", "NFS", "EthernetCleanup"],
+                     "FTP", "SMB", "NFS", "Dicom", "Hl7Mllp", "Fhir",
+                     "EthernetCleanup"],
     "USB":          ["Photo", "UsbPower", "UsbPowerConnectedPhoto", "Keyboard",
                      "KeyboardConnectedPhoto", "KeyCombos", "Mouse", "MouseConnectedPhoto",
                      "BashBunny", "BashBunnyConnectedPhoto"],
@@ -341,6 +342,7 @@ INTERFACE_MODULES: dict[str, list[str]] = {
     "Zigbee":       ["Photo", "Sniff", "SniffConnectedPhoto", "Flood"],
     "Bluetooth":    ["Photo", "Bluetooth", "BluetoothConnectedPhoto"],
     "DB9":          ["Photo", "SerialDetect", "SerialDetectConnectedPhoto",
+                     "AstmPoct", "AstmPoctConnectedPhoto",
                      "CanAssess", "CanAssessConnectedPhoto"],
     "WiFi":       ["Photo", "WiFi", "WiFiConnectedPhoto"],
     "SubGHz":     ["Photo", "SubGHz", "SubGHzConnectedPhoto"],
@@ -372,6 +374,10 @@ MODULE_TOOLS: dict[str, list[str]] = {
     "SMB":              ["nmap", "smbmap", "responder"],
     "NFS":              ["nmap"],
     "FTP":              ["nmap"],
+    "Dicom":            ["dcmtk (echoscu/findscu)"],
+    "Hl7Mllp":          ["socket (MLLP)"],
+    "Fhir":             ["urllib (HTTP/FHIR)"],
+    "AstmPoct":         ["pyserial"],
     "UsbPower":         ["usbmon"],
     "Keyboard":         ["hid-tools"],
     "KeyCombos":        ["hid-tools"],
@@ -1684,6 +1690,29 @@ MODULE_EVIDENCE: dict[str, list[dict]] = {
         {'subdir': 'FTP', 'patterns': ['*ftp*.txt', '*.txt'],
          'skip_ok': True},
     ],
+    'Dicom': [
+        {'subdir': 'Dicom', 'patterns': ['*echoscu*.txt', '*findscu*.txt',
+                                          '*_access.txt', '*.txt'],
+         'skip_ok': True},
+    ],
+    'Hl7Mllp': [
+        {'subdir': 'Hl7Mllp', 'patterns': ['*mllp*.txt', '*_access.txt', '*.txt'],
+         'skip_ok': True},
+    ],
+    'Fhir': [
+        {'subdir': 'Fhir', 'patterns': ['*metadata*.txt', '*smart*.txt',
+                                         '*patient*.txt', '*_access.txt', '*.txt'],
+         'skip_ok': True},
+    ],
+    'AstmPoct': [
+        {'subdir': 'AstmPoct', 'patterns': ['*astm*.txt', '*astm*.bin', '*.txt'],
+         'skip_ok': True},
+    ],
+    'AstmPoctConnectedPhoto': [
+        {'subdir': 'AstmPoctConnectedPhoto',
+         'patterns': ['*.jpg', '*.jpeg', '*.png', '*.webp', '*.gif'],
+         'photo_only': True, 'skip_ok': True},
+    ],
 
     # ── USB ──────────────────────────────────────────────────────────────────
     'UsbPower': [
@@ -1882,7 +1911,7 @@ NO_EVIDENCE_REQUIRED = {
     # When ports ARE found the module runs normally and produces files, but
     # completion must never be reverted by a missing-evidence check.
     'FTP', 'SSH', 'SSL', 'SMB', 'NFS', 'BannerGrab',
-    'Web', 'Nuclei',
+    'Web', 'Nuclei', 'Dicom', 'Hl7Mllp', 'Fhir',
 }
 
 
@@ -2757,7 +2786,8 @@ def _build_instance_export(
                 def _file_for(tool: str) -> str:
                     """Best-effort output file for a tool/port combination."""
                     for mname in ('NmapPort','SSH','SSL','SMB','FTP',
-                                  'Nuclei','BannerGrab','Nessus','Web'):
+                                  'Nuclei','BannerGrab','Nessus','Web',
+                                  'Dicom','Hl7Mllp','Fhir'):
                         mdir = inst_dir / mname
                         if not mdir.exists(): continue
                         for f in mdir.glob(f'*{port_safe}*'):
