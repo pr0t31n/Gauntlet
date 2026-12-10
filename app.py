@@ -3165,7 +3165,7 @@ def join_page(project_id):
     except Exception:
         yaml_data = {}
     local_ip   = get_local_ip()
-    flask_port = app.config.get('SERVER_PORT', 5000)
+    flask_port = app.config.get('SERVER_PORT', 5700)
     join_url   = f'https://{local_ip}:{flask_port}/join/{project_id}'
     return render_template(
         'join.html',
@@ -3189,7 +3189,7 @@ def join_qr_img(project_id):
     """
     import io as _io
 
-    flask_port = app.config.get('SERVER_PORT', 5000)
+    flask_port = app.config.get('SERVER_PORT', 5700)
     ip_override = request.args.get('ip', '').strip()
     host = ip_override if ip_override else get_local_ip()
     url  = f'https://{host}:{flask_port}/join/{project_id}'
@@ -3247,7 +3247,7 @@ def join_interfaces(project_id):
     a per-interface QR-code picker.
     Each entry: {name, ip, url}
     """
-    flask_port = app.config.get('SERVER_PORT', 5000)
+    flask_port = app.config.get('SERVER_PORT', 5700)
     ifaces = get_all_interfaces()
     entries = [
         {
@@ -3265,7 +3265,7 @@ def join_interfaces(project_id):
 def join_qr(project_id):
     """Return the primary join URL as JSON for backward compat."""
     local_ip   = get_local_ip()
-    flask_port = app.config.get('SERVER_PORT', 5000)
+    flask_port = app.config.get('SERVER_PORT', 5700)
     url        = f'https://{local_ip}:{flask_port}/join/{project_id}'
     return jsonify({'url': url, 'project_id': project_id})
 
@@ -6173,7 +6173,7 @@ def handle_start_gearbox(data):
         cmd.append(yaml_path)
 
     # Pass all network interfaces to gearbox so photo prompts show a per-interface QR
-    flask_port  = app.config.get('SERVER_PORT', 5000)
+    flask_port  = app.config.get('SERVER_PORT', 5700)
     ifaces      = get_all_interfaces()
     iface_list  = [
         {'name': i['name'], 'ip': i['ip'],
@@ -6397,6 +6397,25 @@ def _stdout_reader(proc: subprocess.Popen, project_id: str, answer_q: queue.Queu
                     _buf_append(_observations, project_id, obs)
                     socketio.emit('observation_entry', obs, room=room)
                     _emit_gblog('OBS', f"[{obs.get('tool','')}] {obs.get('title','')}")
+                except Exception:
+                    _emit_console(line)
+
+            elif line.startswith('__GB_HWWAIT__:') or line.startswith('__GB_HWDETECTED__:'):
+                # v1.23 hardware auto-detection banner — non-modal; the modal
+                # prompt stays reserved for irreducible human actions.
+                _detected = line.startswith('__GB_HWDETECTED__:')
+                _pfx = '__GB_HWDETECTED__:' if _detected else '__GB_HWWAIT__:'
+                try:
+                    hw = json.loads(line[len(_pfx):])
+                    hw['event'] = 'detected' if _detected else 'waiting'
+                    hw.setdefault('ts', _ts())
+                    socketio.emit('hardware_status', hw, room=room)
+                    kind   = hw.get('kind', 'tool')
+                    detail = hw.get('detail', '')
+                    banner = (f"🔌 Detected {kind}: {detail}" if _detected
+                              else f"⏳ Waiting for {kind} — {detail}")
+                    _emit_console(banner, 'status')
+                    _emit_gblog('HW', banner)
                 except Exception:
                     _emit_console(line)
 
