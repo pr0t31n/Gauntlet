@@ -352,9 +352,23 @@ INTERFACE_MODULES: dict[str, list[str]] = {
     "ZWave":      ["Photo", "ZWave", "ZWaveConnectedPhoto"],
     "LoRa":       ["Photo", "LoRa", "LoRaConnectedPhoto"],
     "RFID":         ["Photo", "RFIDSniff", "RFIDSniffConnectedPhoto", "RFIDReplay"],
+    "HMI":          ["Photo", "HmiKioskBreakout", "HmiHiddenMenu", "HmiLockBypass",
+                     "HmiTouchInjection", "HmiTapjacking"],
+    "OS":           ["Photo", "OsConsoleAccess", "OsAuthBypass", "OsLocalEnum",
+                     "OsUsbExposure"],
+    "BIOS":         ["Photo", "BiosSetupAccess", "BiosBootControl", "BiosSecureBoot",
+                     "BiosFirmwareProtect", "BiosDebugRecovery"],
 }
 
 INTERFACE_TYPES = list(INTERFACE_MODULES.keys())
+
+# Display labels for the new-project / edit-project UI dropdowns (UI-ONLY — the
+# interface KEYS above are unchanged, so stored projects, evidence paths and the
+# Gearbox mirror keep working). Keys without an entry render verbatim.
+INTERFACE_LABELS: dict[str, str] = {
+    "Dvi": "DVI", "sdi": "SDI", "Dp": "DP", "Rca": "RCA",
+    "HMI": "HMI/Touchscreen",
+}
 
 # Tools used by each module (shown in Evidence tab Tools column)
 MODULE_TOOLS: dict[str, list[str]] = {
@@ -413,6 +427,21 @@ MODULE_TOOLS: dict[str, list[str]] = {
     "ZWave":           ["ezwave", "rtl_433"],
     "LoRa":            ["rtl_433", "urh_cli"],
     "RFIDReplay":       ["proxmark3", "chameleon_cli"],
+    # Operator-driven (hands-on) interfaces — no automated tooling
+    "HmiKioskBreakout":  ["manual (hands-on)"],
+    "HmiHiddenMenu":     ["manual (hands-on)"],
+    "HmiLockBypass":     ["manual (hands-on)"],
+    "HmiTouchInjection": ["manual (EMI probe / logic analyser / Bus Pirate)"],
+    "HmiTapjacking":     ["manual (overlay test build)"],
+    "OsConsoleAccess":   ["manual (serial console / bootloader)"],
+    "OsAuthBypass":      ["manual (hands-on)"],
+    "OsLocalEnum":       ["manual (shell) + os-enum parser"],
+    "OsUsbExposure":     ["manual (USB HID / mass storage)"],
+    "BiosSetupAccess":   ["manual (firmware setup)"],
+    "BiosBootControl":   ["manual (boot menu / live USB)"],
+    "BiosSecureBoot":    ["manual (firmware setup)"],
+    "BiosFirmwareProtect": ["manual (chipsec / flashrom / SPI programmer)"],
+    "BiosDebugRecovery": ["manual (firmware setup)"],
 }
 
 RISK_LEVELS = ["Critical", "High", "Medium", "Low", "Informational", "Unknown"]
@@ -1895,6 +1924,23 @@ MODULE_EVIDENCE: dict[str, list[dict]] = {
         {'subdir': 'RFIDReplay', 'patterns': ['*.txt'],
          'skip_ok': True},
     ],
+    # ── Operator-driven interfaces (HMI/Touchscreen, OS, BIOS) ─────────────────
+    # Each hands-on module writes a mandatory operator-notes file; OsLocalEnum
+    # writes the uploaded enumeration output.
+    'HmiKioskBreakout':  [{'subdir': 'HmiKioskBreakout',  'patterns': ['*operator_notes*.txt', '*.txt']}],
+    'HmiHiddenMenu':     [{'subdir': 'HmiHiddenMenu',     'patterns': ['*operator_notes*.txt', '*.txt']}],
+    'HmiLockBypass':     [{'subdir': 'HmiLockBypass',     'patterns': ['*operator_notes*.txt', '*.txt']}],
+    'HmiTouchInjection': [{'subdir': 'HmiTouchInjection', 'patterns': ['*operator_notes*.txt', '*.txt'], 'skip_ok': True}],
+    'HmiTapjacking':     [{'subdir': 'HmiTapjacking',     'patterns': ['*operator_notes*.txt', '*.txt'], 'skip_ok': True}],
+    'OsConsoleAccess':   [{'subdir': 'OsConsoleAccess',   'patterns': ['*operator_notes*.txt', '*.txt']}],
+    'OsAuthBypass':      [{'subdir': 'OsAuthBypass',      'patterns': ['*operator_notes*.txt', '*.txt']}],
+    'OsLocalEnum':       [{'subdir': 'OsLocalEnum',       'patterns': ['*os_enum*.txt', '*.txt'], 'skip_ok': True}],
+    'OsUsbExposure':     [{'subdir': 'OsUsbExposure',     'patterns': ['*operator_notes*.txt', '*.txt']}],
+    'BiosSetupAccess':   [{'subdir': 'BiosSetupAccess',   'patterns': ['*operator_notes*.txt', '*.txt']}],
+    'BiosBootControl':   [{'subdir': 'BiosBootControl',   'patterns': ['*operator_notes*.txt', '*.txt']}],
+    'BiosSecureBoot':    [{'subdir': 'BiosSecureBoot',    'patterns': ['*operator_notes*.txt', '*.txt']}],
+    'BiosFirmwareProtect': [{'subdir': 'BiosFirmwareProtect', 'patterns': ['*operator_notes*.txt', '*.txt'], 'skip_ok': True}],
+    'BiosDebugRecovery': [{'subdir': 'BiosDebugRecovery', 'patterns': ['*operator_notes*.txt', '*.txt']}],
 }
 
 # Modules where a 'skipped' status in progress is always evidence of completion
@@ -2360,6 +2406,7 @@ def new_project():
     return render_template(
         'new_project.html',
         interface_types=INTERFACE_TYPES,
+        interface_labels=INTERFACE_LABELS,
         now_year=datetime.now().year,
     )
 
@@ -2383,6 +2430,7 @@ def edit_project(project_id):
         project=y,
         yaml_path=yaml_path,
         interface_types=INTERFACE_TYPES,
+        interface_labels=INTERFACE_LABELS,
         now_year=datetime.now().year,
     )
 

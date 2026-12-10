@@ -184,6 +184,8 @@
   'use strict';
 
   const INTERFACE_TYPES = {{ interface_types | tojson }};
+  const INTERFACE_LABELS = {{ interface_labels | tojson }};
+  const ifaceLabel = t => INTERFACE_LABELS[t] || t;
 
   // ── Helpers ─────────────────────────────────────────────────────────────────
   const $ = id => document.getElementById(id);
@@ -308,7 +310,7 @@
           ${INTERFACE_TYPES.map(t => `
             <label class="checkbox-item" id="cb-label-${index}-${t}">
               <input type="checkbox" class="iface-check" data-sd="${index}" data-iface="${t}" value="${t}">
-              ${t}
+              ${ifaceLabel(t)}
             </label>`).join('')}
         </div>
         <div id="sd-iface-details-${index}"></div>
