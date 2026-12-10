@@ -356,6 +356,8 @@ INTERFACE_MODULES: dict[str, list[str]] = {
     "JTAG":         ["Photo", "JtagConnectorId", "JtagPinDiscovery", "JtagProtocolId",
                      "JtagDetect", "JtagDetectConnectedPhoto"],
     "UART":         ["Photo", "UartPinId", "SerialConsoleLogin"],
+    "I2C":          ["Photo", "I2cPinId", "I2cScan", "I2cScanConnectedPhoto"],
+    "SD":           ["Photo", "SdIdentify", "SdCardExam", "SdCardExamConnectedPhoto"],
     "Storage":      ["Photo", "FlashChipId", "SpiFlashDump", "SpiFlashDumpConnectedPhoto", "FirmwareAnalysis"],
     "HMI":          ["Photo", "HmiKioskBreakout", "HmiHiddenMenu", "HmiLockBypass",
                      "HmiTouchInjection", "HmiTapjacking"],
@@ -374,6 +376,7 @@ INTERFACE_LABELS: dict[str, str] = {
     "Dvi": "DVI", "sdi": "SDI", "Dp": "DP", "Rca": "RCA",
     "HMI": "HMI/Touchscreen",
     "JTAG": "JTAG / SWD", "UART": "UART / Serial Console", "Storage": "Storage / Firmware",
+    "I2C": "I2C Bus", "SD": "SD / MicroSD",
 }
 
 # Tools used by each module (shown in Evidence tab Tools column)
@@ -439,6 +442,10 @@ MODULE_TOOLS: dict[str, list[str]] = {
     "JtagPinDiscovery":  ["JTAGulator", "jtagenum", "manual"],
     "JtagProtocolId":    ["openocd", "manual"],
     "UartPinId":         ["logic analyser", "multimeter", "manual"],
+    "I2cPinId":          ["logic analyser", "multimeter", "manual"],
+    "I2cScan":           ["i2cdetect", "i2cdump", "i2c-tools"],
+    "SdIdentify":        ["lsblk", "sysfs/mmc", "manual"],
+    "SdCardExam":        ["mount", "lsblk", "blkid", "dd"],
     "FlashChipId":       ["flashrom", "multimeter", "camera", "manual"],
     "Db9Identify":       ["multimeter", "manual"],
     "UsbIdentify":       ["lsusb", "usbutils"],
@@ -1954,6 +1961,19 @@ MODULE_EVIDENCE: dict[str, list[dict]] = {
     'Db9Identify':      [{'subdir': 'Db9Identify',      'patterns': ['*identification*.txt', '*.txt']}],
     'UsbIdentify':      [{'subdir': 'UsbIdentify',      'patterns': ['*usb_identify*.txt', '*.txt'], 'skip_ok': True}],
     'Rj45MediaCheck':   [{'subdir': 'Rj45MediaCheck',   'patterns': ['*rj45_link*.txt', '*identification*.txt', '*.txt'], 'skip_ok': True}],
+    # ── I2C bus + SD/MicroSD interfaces ────────────────────────────────────────
+    'I2cPinId':         [{'subdir': 'I2cPinId',         'patterns': ['*identification*.txt', '*.txt']}],
+    'I2cScan':          [{'subdir': 'I2cScan',          'patterns': ['*i2c_buses*.txt', '*i2cdetect*.txt', '*i2c_eeprom*.txt', '*.txt'], 'skip_ok': True}],
+    'I2cScanConnectedPhoto': [
+        {'subdir': 'I2cScanConnectedPhoto',
+         'patterns': ['*.jpg', '*.jpeg', '*.png', '*.webp', '*.gif'],
+         'photo_only': True, 'skip_ok': True}],
+    'SdIdentify':       [{'subdir': 'SdIdentify',       'patterns': ['*sd_identify*.txt', '*identification*.txt', '*.txt'], 'skip_ok': True}],
+    'SdCardExam':       [{'subdir': 'SdCardExam',       'patterns': ['*sd_listing*.txt', '*sd_triage*.txt', '*.img', '*.txt'], 'skip_ok': True}],
+    'SdCardExamConnectedPhoto': [
+        {'subdir': 'SdCardExamConnectedPhoto',
+         'patterns': ['*.jpg', '*.jpeg', '*.png', '*.webp', '*.gif'],
+         'photo_only': True, 'skip_ok': True}],
     'JtagDetectConnectedPhoto': [
         {'subdir': 'JtagDetectConnectedPhoto',
          'patterns': ['*.jpg', '*.jpeg', '*.png', '*.webp', '*.gif'],
