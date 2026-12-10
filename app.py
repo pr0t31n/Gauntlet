@@ -351,7 +351,11 @@ INTERFACE_MODULES: dict[str, list[str]] = {
     "SmartCard":  ["Photo", "SmartCard", "SmartCardConnectedPhoto"],
     "ZWave":      ["Photo", "ZWave", "ZWaveConnectedPhoto"],
     "LoRa":       ["Photo", "LoRa", "LoRaConnectedPhoto"],
-    "RFID":         ["Photo", "RFIDSniff", "RFIDSniffConnectedPhoto", "RFIDReplay"],
+    "RFID":         ["Photo", "RFIDSniff", "RFIDSniffConnectedPhoto", "RFIDReplay",
+                     "RFIDDeepRead", "RFIDDeepReadConnectedPhoto"],
+    "JTAG":         ["Photo", "JtagDetect", "JtagDetectConnectedPhoto"],
+    "UART":         ["Photo", "SerialConsoleLogin"],
+    "Storage":      ["Photo", "SpiFlashDump", "SpiFlashDumpConnectedPhoto", "FirmwareAnalysis"],
     "HMI":          ["Photo", "HmiKioskBreakout", "HmiHiddenMenu", "HmiLockBypass",
                      "HmiTouchInjection", "HmiTapjacking"],
     "OS":           ["Photo", "OsConsoleAccess", "OsAuthBypass", "OsLocalEnum",
@@ -368,6 +372,7 @@ INTERFACE_TYPES = list(INTERFACE_MODULES.keys())
 INTERFACE_LABELS: dict[str, str] = {
     "Dvi": "DVI", "sdi": "SDI", "Dp": "DP", "Rca": "RCA",
     "HMI": "HMI/Touchscreen",
+    "JTAG": "JTAG / SWD", "UART": "UART / Serial Console", "Storage": "Storage / Firmware",
 }
 
 # Tools used by each module (shown in Evidence tab Tools column)
@@ -427,6 +432,12 @@ MODULE_TOOLS: dict[str, list[str]] = {
     "ZWave":           ["ezwave", "rtl_433"],
     "LoRa":            ["rtl_433", "urh_cli"],
     "RFIDReplay":       ["proxmark3", "chameleon_cli"],
+    # Embedded-hardware interfaces (JTAG/SWD, UART console, Storage/Firmware)
+    "JtagDetect":        ["openocd"],
+    "SpiFlashDump":      ["flashrom"],
+    "SerialConsoleLogin": ["minicom / screen", "manual"],
+    "FirmwareAnalysis":  ["binwalk", "FirmAE"],
+    "RFIDDeepRead":      ["mfoc", "mfcuk", "nfc-list (libnfc)"],
     # Operator-driven (hands-on) interfaces — no automated tooling
     "HmiKioskBreakout":  ["manual (hands-on)"],
     "HmiHiddenMenu":     ["manual (hands-on)"],
@@ -1924,6 +1935,27 @@ MODULE_EVIDENCE: dict[str, list[dict]] = {
         {'subdir': 'RFIDReplay', 'patterns': ['*.txt'],
          'skip_ok': True},
     ],
+    # ── Embedded-hardware interfaces (JTAG/SWD, UART console, Storage/Firmware) ─
+    'JtagDetect': [{'subdir': 'JtagDetect', 'patterns': ['openocd_chain_*.txt', '*.txt'], 'skip_ok': True}],
+    'JtagDetectConnectedPhoto': [
+        {'subdir': 'JtagDetectConnectedPhoto',
+         'patterns': ['*.jpg', '*.jpeg', '*.png', '*.webp', '*.gif'],
+         'photo_only': True, 'skip_ok': True}],
+    'SpiFlashDump': [{'subdir': 'SpiFlashDump',
+                      'patterns': ['flashrom_dump_*.bin', 'flashrom_log_*.txt', '*.bin', '*.txt'],
+                      'skip_ok': True}],
+    'SpiFlashDumpConnectedPhoto': [
+        {'subdir': 'SpiFlashDumpConnectedPhoto',
+         'patterns': ['*.jpg', '*.jpeg', '*.png', '*.webp', '*.gif'],
+         'photo_only': True, 'skip_ok': True}],
+    'SerialConsoleLogin': [{'subdir': 'SerialConsoleLogin', 'patterns': ['*observations*.txt', '*.txt']}],
+    'FirmwareAnalysis': [{'subdir': 'FirmwareAnalysis', 'patterns': ['binwalk_*.txt', '*.txt'], 'skip_ok': True}],
+    'RFIDDeepRead': [{'subdir': 'RFIDDeepRead',
+                      'patterns': ['nfc_list.txt', 'mfoc_keys.txt', '*.txt'], 'skip_ok': True}],
+    'RFIDDeepReadConnectedPhoto': [
+        {'subdir': 'RFIDDeepReadConnectedPhoto',
+         'patterns': ['*.jpg', '*.jpeg', '*.png', '*.webp', '*.gif'],
+         'photo_only': True, 'skip_ok': True}],
     # ── Operator-driven interfaces (HMI/Touchscreen, OS, BIOS) ─────────────────
     # Each hands-on module writes a mandatory operator-notes file; OsLocalEnum
     # writes the uploaded enumeration output.
