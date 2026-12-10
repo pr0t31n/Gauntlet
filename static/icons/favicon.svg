@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88" fill="none">
+  <!-- IC-package chip, matches the in-app nav logo; bold + solid gold so it reads at 16px -->
+  <rect x="18" y="24" width="52" height="52" rx="5" fill="#c8921f" opacity=".22" stroke="#c8921f" stroke-width="4"/>
+  <rect x="29" y="35" width="30" height="18" rx="2" fill="#c8921f" opacity=".3"/>
+  <g fill="#c8921f">
+    <rect x="6"  y="31" width="12" height="5" rx="1.2"/>
+    <rect x="6"  y="41" width="12" height="5" rx="1.2"/>
+    <rect x="6"  y="51" width="12" height="5" rx="1.2"/>
+    <rect x="6"  y="61" width="12" height="5" rx="1.2"/>
+    <rect x="70" y="31" width="12" height="5" rx="1.2"/>
+    <rect x="70" y="41" width="12" height="5" rx="1.2"/>
+    <rect x="70" y="51" width="12" height="5" rx="1.2"/>
+    <rect x="70" y="61" width="12" height="5" rx="1.2"/>
+    <rect x="31" y="6"  width="5" height="18" rx="1.2"/>
+    <rect x="41" y="6"  width="5" height="18" rx="1.2"/>
+    <rect x="51" y="6"  width="5" height="18" rx="1.2"/>
+    <rect x="31" y="76" width="5" height="8"  rx="1.2"/>
+    <rect x="41" y="76" width="5" height="8"  rx="1.2"/>
+    <rect x="51" y="76" width="5" height="8"  rx="1.2"/>
+  </g>
+</svg>
