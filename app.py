@@ -1690,7 +1690,7 @@ MODULE_EVIDENCE: dict[str, list[dict]] = {
          'skip_ok': True},
     ],
     'OpenVAS': [
-        {'subdir': 'OpenVAS', 'patterns': ['*.xml', '*.html'],
+        {'subdir': 'OpenVAS', 'patterns': ['openvas_results.xml', '*.xml', 'openvas_findings.csv', '*.csv', '*.html'],
          'skip_ok': True},
     ],
     'Responder': [
