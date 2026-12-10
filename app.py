@@ -317,7 +317,7 @@ def _ts() -> str:
 
 INTERFACE_MODULES: dict[str, list[str]] = {
     "Ethernet":     ["Photo", "EthernetIface", "Ethtool", "EthtoolConnectedPhoto",
-                     "ConfigDiscovery", "TrafficCollector", "DhcpServer", "NmapLive", "Nessus", "OpenVAS",
+                     "ConfigDiscovery", "TrafficCollector", "DhcpServer", "NmapLive", "NacAssess", "Nessus", "OpenVAS",
                      "Responder", "NmapPort", "BannerGrab", "Web", "Nuclei", "SSL", "SSH",
                      "FTP", "SMB", "NFS", "Dicom", "Hl7Mllp", "Fhir", "PoctTcp",
                      "EthernetCleanup"],
@@ -363,6 +363,7 @@ MODULE_TOOLS: dict[str, list[str]] = {
     "ConfigDiscovery":  ["tcpdump"],
     "TrafficCollector": ["tcpdump", "tshark"],
     "NmapLive":         ["nmap"],
+    "NacAssess":        ["tcpdump"],
     "Nessus":           ["nessus"],
     "OpenVAS":          ["openvas"],
     "Responder":        ["responder"],
@@ -1635,6 +1636,10 @@ MODULE_EVIDENCE: dict[str, list[dict]] = {
         {'subdir': 'TrafficCollector', 'patterns': ['*tcpdump*.pcap', '*tshark*.pcap', '*tshark*summary*.txt'],
          'skip_ok': True},
     ],
+    'NacAssess': [
+        {'subdir': 'NacAssess', 'patterns': ['*eapol*.txt', '*.txt'],
+         'skip_ok': True},
+    ],
     'NmapLive': [
         {'subdir': 'NmapLive', 'patterns': ['*.xml', '*.txt', '*.nmap'],
          'skip_ok': True},
@@ -1928,7 +1933,7 @@ NO_EVIDENCE_REQUIRED = {
     # When ports ARE found the module runs normally and produces files, but
     # completion must never be reverted by a missing-evidence check.
     'FTP', 'SSH', 'SSL', 'SMB', 'NFS', 'BannerGrab',
-    'Web', 'Nuclei', 'Dicom', 'Hl7Mllp', 'Fhir', 'PoctTcp',
+    'Web', 'Nuclei', 'Dicom', 'Hl7Mllp', 'Fhir', 'PoctTcp', 'NacAssess',
 }
 
 
